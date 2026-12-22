@@ -2026,3 +2026,29 @@ def test_emptied_array_of_tables_is_relative_to_the_nearest_header() -> None:
     doc["t"]["u"]["a"].pop()
 
     assert doc.as_string() == "[t]\nu.a = []\n"
+
+
+@pytest.mark.parametrize(
+    "content",
+    ["a.b = 1", "a.b.c = 1", "a.b.c.d = 1", "a.x = 0\na.b.c = 1", "a.b.c = 1 # note"],
+)
+def test_add_key_after_dotted_key_without_ending_newline(content: str) -> None:
+    doc = parse(content)
+    doc["new"] = 7
+
+    assert doc.as_string() == f"{content}\nnew = 7\n"
+    assert parse(doc.as_string()).unwrap() == doc.unwrap()
+
+
+def test_add_key_after_nested_dotted_key_without_ending_newline_in_table() -> None:
+    doc = parse("[t]\na.b.c = 1")
+    doc["t"]["new"] = 7
+
+    assert doc.as_string() == "[t]\na.b.c = 1\nnew = 7\n"
+
+
+def test_add_sibling_after_nested_dotted_key_without_ending_newline() -> None:
+    doc = parse("a.b.c.d = 1")
+    doc["a"]["new"] = 7
+
+    assert doc.as_string() == "a.b.c.d = 1\na.new = 7\n"
